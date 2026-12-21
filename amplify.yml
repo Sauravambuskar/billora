@@ -1,0 +1,19 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm use 22
+        - npm ci
+    build:
+      commands:
+        - 'case "$VITE_SUPABASE_URL" in https://*) ;; *) echo "Set VITE_SUPABASE_URL to your HTTPS Supabase endpoint"; exit 1 ;; esac'
+        - 'case "$VITE_SUPABASE_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "Set VITE_SUPABASE_PUBLISHABLE_KEY to your Supabase publishable key"; exit 1 ;; esac'
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - ~/.npm/**/*

@@ -1,0 +1,92 @@
+name: Billora CI and Amplify deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: billora-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - name: Build frontend
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            if [[ ! "$VITE_SUPABASE_URL" =~ ^https://[^[:space:]]+$ ]]; then
+              echo '::error::Set VITE_SUPABASE_URL to the HTTPS address of your Supabase gateway.'
+              exit 1
+            fi
+            if [[ ! "$VITE_SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
+              echo '::error::Set VITE_SUPABASE_PUBLISHABLE_KEY to a publishable key.'
+              exit 1
+            fi
+          fi
+          npm run build
+      - name: Package Amplify deployment
+        if: github.ref == 'refs/heads/main'
+        working-directory: dist
+        shell: bash
+        run: |
+          test -f index.html
+          zip -q -r "$RUNNER_TEMP/billora.zip" .
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: billora-amplify
+          path: ${{ runner.temp }}/billora.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to Amplify
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: billora-amplify
+          path: ${{ runner.temp }}/billora-artifact
+      - uses: aws-actions/configure-aws-credentials@56679e1868ea189f7c467cc2e6a5aa126e4a9ec4 # v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: billora-${{ github.run_id }}
+      - name: Upload and publish ZIP
+        env:
+          AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+          AMPLIFY_BRANCH: main
+          BILLORA_ARCHIVE: ${{ runner.temp }}/billora-artifact/billora.zip
+          AWS_PAGER: ''
+        run: bash scripts/deploy-amplify.sh
