@@ -1,0 +1,33 @@
+name: Build MOX Android release APK
+
+on:
+  push:
+    branches: [mobile-apk-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Install dependencies
+        run: npm ci --prefix mobile --no-audit --no-fund
+      - name: Generate Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Build release APK
+        working-directory: mobile/android
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain -Dorg.gradle.workers.max=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mox-billing-unsigned-v1.0.1
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "MOX Billing",
+    "slug": "mox-billing",
+    "owner": "ngo_app",
+    "scheme": "moxbilling",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.moxfandb.billing"
+    },
+    "android": {
+      "package": "com.moxfandb.billing",
+      "versionCode": 10,
+      "adaptiveIcon": {
+        "backgroundColor": "#F0FAFD",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-sharing",
+      "expo-font",
+      "expo-router"
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9295fd17-7749-4e5a-83e1-2081e5fc1fb6"
+      }
+    }
+  }
+}
