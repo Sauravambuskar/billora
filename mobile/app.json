@@ -4,7 +4,7 @@
     "slug": "mox-billing",
     "owner": "ngo_app",
     "scheme": "moxbilling",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.moxfandb.billing",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#F0FAFD",
         "foregroundImage": "./assets/android-icon-foreground.png"

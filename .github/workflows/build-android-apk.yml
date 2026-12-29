@@ -1,4 +1,4 @@
-name: Build MOX Android release APK
+name: Build MOX Android release APK and AAB
 
 on:
   push:
@@ -23,11 +23,25 @@ jobs:
       - name: Generate Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
-      - name: Build release APK
+      - name: Prepare unsigned release artifacts
+        working-directory: mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path('android/app/build.gradle')
+          source = gradle.read_text()
+          release = source.index('release {', source.index('buildTypes {'))
+          signing = source.index('signingConfig signingConfigs.debug', release)
+          source = source[:signing] + '// Signed locally with the MOX upload key' + source[signing + len('signingConfig signingConfigs.debug'):]
+          gradle.write_text(source)
+          PY
+      - name: Build release APK and AAB
         working-directory: mobile/android
-        run: ./gradlew :app:assembleRelease --no-daemon --console=plain -Dorg.gradle.workers.max=2
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --console=plain -Dorg.gradle.workers.max=2
       - uses: actions/upload-artifact@v4
         with:
-          name: mox-billing-standalone-v1.0.1-to-sign
-          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+          name: mox-billing-android-v1.0.2-to-sign
+          path: |
+            mobile/android/app/build/outputs/apk/release/app-release.apk
+            mobile/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
