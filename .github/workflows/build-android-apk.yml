@@ -23,15 +23,11 @@ jobs:
       - name: Generate Android project
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
-      - name: Target Android phones
-        run: echo 'reactNativeArchitectures=arm64-v8a,armeabi-v7a' >> mobile/android/gradle.properties
       - name: Build release APK
         working-directory: mobile/android
-        env:
-          CMAKE_BUILD_PARALLEL_LEVEL: '2'
         run: ./gradlew :app:assembleRelease --no-daemon --console=plain -Dorg.gradle.workers.max=2
       - uses: actions/upload-artifact@v4
         with:
-          name: mox-billing-unsigned-v1.0.1
+          name: mox-billing-standalone-v1.0.1-to-sign
           path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
